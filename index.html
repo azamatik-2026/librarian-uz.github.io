@@ -1,0 +1,352 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kutubxonachi mavqeiga ega bol</title>
+
+<style>
+body{
+    margin:0;
+    padding:20px;
+    background:#bfbfbf;
+    font-family:Arial,sans-serif;
+}
+
+#game{
+    max-width:1200px;
+    margin:auto;
+    background:white;
+    padding:30px;
+}
+
+.info{
+    font-size:32px;
+    margin-bottom:20px;
+}
+
+.row{
+    display:flex;
+    justify-content:space-around;
+    margin-top:100px;
+    flex-wrap:wrap;
+    gap:30px;
+}
+
+.block{
+    text-align:center;
+}
+
+.title{
+    font-size:28px;
+    font-style:italic;
+    text-decoration:underline;
+    margin-bottom:25px;
+}
+
+.shelf{
+    width:250px;
+    height:120px;
+    border:4px solid black;
+    display:flex;
+}
+
+.slot{
+    flex:1;
+    border-right:2px solid black;
+}
+
+.slot:last-child{
+    border-right:none;
+}
+
+.general{
+    width:550px;
+    height:140px;
+    border:4px solid black;
+    display:flex;
+    margin:auto;
+}
+
+.general-slot{
+    flex:1;
+    border-right:2px solid black;
+}
+
+.general-slot:last-child{
+    border-right:none;
+}
+
+.book{
+    width:100%;
+    height:100%;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.selected{
+    transform:scale(0.9);
+    box-shadow:0 0 15px black inset;
+}
+
+.red{
+    background:red;
+}
+
+.green{
+    background:#00cc55;
+}
+
+.yellow{
+    background:yellow;
+}
+
+.message{
+    text-align:center;
+    font-size:32px;
+    font-weight:bold;
+    margin-top:30px;
+    color:green;
+}
+
+@media(max-width:900px){
+
+.shelf{
+    width:200px;
+    height:100px;
+}
+
+.general{
+    width:95%;
+}
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+
+<div class="info">
+<b>Sizning mavqeingiz:</b>
+<span id="status">Yosh kitobxon</span>
+</div>
+
+<div class="info">
+<b>Qol.vaqt:</b>
+<span id="timer">25</span> sek.
+</div>
+
+<div class="row">
+
+<div class="block">
+<div class="title">Detektivlar</div>
+<div class="shelf" id="redShelf"></div>
+</div>
+
+<div class="block">
+<div class="title">She'rlar</div>
+<div class="shelf" id="greenShelf"></div>
+</div>
+
+<div class="block">
+<div class="title">Ertaklar</div>
+<div class="shelf" id="yellowShelf"></div>
+</div>
+
+</div>
+
+<div style="margin-top:120px;text-align:center;">
+<div class="title">Umumiy javon</div>
+<div class="general" id="generalShelf"></div>
+</div>
+
+<div id="message" class="message"></div>
+
+</div>
+
+<script>
+
+const levels = [25,20,15,10];
+
+const statuses = [
+"Yosh kitobxon",
+"Havaskor kitobxon",
+"Ishonchli kitobxon",
+"Mutaxassis",
+"Kutubxonachi"
+];
+
+let currentLevel = 0;
+let timeLeft = levels[0];
+let timer = null;
+let selectedBook = null;
+
+const timerEl = document.getElementById("timer");
+const statusEl = document.getElementById("status");
+const messageEl = document.getElementById("message");
+
+function createShelves(){
+
+    ["redShelf","greenShelf","yellowShelf"].forEach(id=>{
+
+        const shelf = document.getElementById(id);
+        shelf.innerHTML = "";
+
+        const color = id.replace("Shelf","");
+
+        for(let i=0;i<5;i++){
+
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            slot.dataset.color = color;
+
+            slot.addEventListener("click",()=>placeBook(slot));
+
+            shelf.appendChild(slot);
+        }
+    });
+}
+
+function createBooks(){
+
+    const general = document.getElementById("generalShelf");
+    general.innerHTML = "";
+
+    let colors=[];
+
+    for(let i=0;i<5;i++) colors.push("red");
+    for(let i=0;i<5;i++) colors.push("green");
+    for(let i=0;i<5;i++) colors.push("yellow");
+
+    colors.sort(()=>Math.random()-0.5);
+
+    colors.forEach(color=>{
+
+        const slot=document.createElement("div");
+        slot.className="general-slot";
+
+        const book=document.createElement("div");
+        book.className="book "+color;
+
+        book.addEventListener("click",()=>selectBook(book));
+
+        slot.appendChild(book);
+        general.appendChild(slot);
+    });
+}
+
+function selectBook(book){
+
+    document.querySelectorAll(".book").forEach(b=>{
+        b.classList.remove("selected");
+    });
+
+    selectedBook = book;
+    selectedBook.classList.add("selected");
+}
+
+function placeBook(slot){
+
+    if(!selectedBook) return;
+
+    const color =
+        selectedBook.classList.contains("red")
+        ? "red"
+        : selectedBook.classList.contains("green")
+        ? "green"
+        : "yellow";
+
+    if(color !== slot.dataset.color)
+        return;
+
+    if(slot.querySelector(".book"))
+        return;
+
+    selectedBook.classList.remove("selected");
+
+    slot.appendChild(selectedBook);
+
+    selectedBook = null;
+
+    checkLevelComplete();
+}
+
+function checkLevelComplete(){
+
+    const remain =
+    document.querySelectorAll("#generalShelf .book").length;
+
+    if(remain === 0){
+
+        clearInterval(timer);
+
+        if(currentLevel === 3){
+
+            statusEl.textContent = "Kutubxonachi";
+
+            messageEl.textContent =
+            "Tabriklaymiz! Siz kutubxonachi mavqeidasiz!";
+
+            return;
+        }
+
+        currentLevel++;
+
+        statusEl.textContent =
+        statuses[currentLevel];
+
+        setTimeout(()=>{
+            startLevel();
+        },1000);
+    }
+}
+
+function startLevel(){
+
+    createShelves();
+    createBooks();
+
+    selectedBook = null;
+
+    timeLeft = levels[currentLevel];
+
+    timerEl.textContent = timeLeft;
+
+    clearInterval(timer);
+
+    timer = setInterval(()=>{
+
+        timeLeft--;
+
+        timerEl.textContent = timeLeft;
+
+        if(timeLeft <= 0){
+
+            clearInterval(timer);
+
+            const remain =
+            document.querySelectorAll("#generalShelf .book").length;
+
+            if(remain > 0){
+
+                alert("Vaqtingiz tugadi! Oyin boshidan boshlanadi.");
+
+                currentLevel = 0;
+
+                statusEl.textContent =
+                "Yosh kitobxon";
+
+                startLevel();
+            }
+        }
+
+    },1000);
+}
+
+createShelves();
+startLevel();
+
+</script>
+
+</body>
+</html>
